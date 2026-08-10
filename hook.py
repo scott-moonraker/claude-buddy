@@ -1,7 +1,11 @@
 #!/usr/bin/env python3
 """Claude Code hook -> buddy session-state file.
 Usage: hook.py <working|stopped|waiting|end>   (hook JSON on stdin)"""
-import sys, json, pathlib
+import sys, json, os, pathlib
+
+# the buddy's own headless claude calls must not register as sessions
+if os.environ.get("CLAUDE_BUDDY_SELF"):
+    sys.exit(0)
 
 try:
     data = json.load(sys.stdin)
