@@ -37,6 +37,47 @@ let idleQuips = [
     "you're doing great", "*whistles*", "counting pixels…", "all quiet down here",
     "me and the trash can are friends now", "beep.", "watch this—",
     "thinking about tokens", "stretch break?", "big fan of this wallpaper",
+    "posture check", "blink break — you first", "i guard the dock. it's an honor",
+    "somewhere, a server is thinking about you", "the cursor and i have history",
+]
+
+let jokes = [
+    "why do programmers prefer dark mode? light attracts bugs",
+    "i'd tell you a udp joke but you might not get it",
+    "there are 10 kinds of people: those who get binary and those who don't",
+    "!false — it's funny because it's true",
+    "i asked the dock for a raise. apparently i'm already floating",
+    "99 bugs in the code, take one down… 127 bugs in the code",
+    "i'm not procrastinating, i'm awaiting user input",
+    "a sql query walks into a bar, joins two tables",
+    "why did the function break up? too many arguments",
+    "i'd sleep 8 hours but i'm event-driven",
+    "git commit -m 'fixes' — a horror story in three words",
+    "i contain multitudes. mostly orange pixels",
+    "tabs or spaces? i'm 5 pixels wide. i use neither",
+    "my whole body is 92 pixels and i know each one by name",
+    "zero legs day. every day",
+    "i tried yoga once. now i'm a backflip guy",
+]
+
+let tips = [
+    "tip: shift+tab cycles auto-accept and plan mode",
+    "tip: esc interrupts me mid-task. i don't mind",
+    "tip: double-tap esc to rewind the conversation",
+    "tip: start a message with ! to run bash directly",
+    "tip: @ mentions a file — i'll read it before answering",
+    "tip: /compact trims a long chat. /clear starts fresh",
+    "tip: start a message with # to save a note to memory",
+    "tip: /resume picks up an old session where you left it",
+    "tip: drag an image into the terminal — i can see it",
+    "tip: /model switches models mid-session",
+    "tip: up-arrow replays old prompts, even from past sessions",
+    "tip: claude -p 'question' answers headless, great in scripts",
+    "tip: /rewind rolls code back to a checkpoint",
+    "tip: ctrl+b sends a long-running task to the background",
+    "tip: /vim, if your fingers think in vim",
+    "tip: tab completes file paths in the prompt",
+    "tip: /hooks runs your scripts on my events. it's how i know things",
 ]
 let workLines = ["on it", "thinking…", "working on it", "cooking…", "give me a sec"]
 let celebrateLines = ["done!", "finished ✓", "that one's done!", "shipped it", "go look!"]
@@ -45,6 +86,17 @@ let fleeLines = ["!!", "eep!", "too close!"]
 let wakeLines = ["…i'm up!", "huh? oh. hi", "i wasn't sleeping"]
 
 func pick(_ a: [String]) -> String { a.randomElement() ?? "" }
+
+// shuffle-deck: no repeats until the whole pool has been heard
+final class Bag {
+    private let pool: [String]
+    private var deck: [String] = []
+    init(_ p: [String]) { pool = p }
+    func draw() -> String {
+        if deck.isEmpty { deck = pool.shuffled() }
+        return deck.removeFirst()
+    }
+}
 
 struct Pose {
     var bodyCY: CGFloat = 65
@@ -238,7 +290,10 @@ final class Buddy {
 
     var bubbleUntil: Double = -1
     var lastBubble: Double = -100
-    var nextQuip: Double = 120
+    var nextQuip: Double = 45
+    let quipBag = Bag(idleQuips)
+    let jokeBag = Bag(jokes)
+    let tipBag = Bag(tips)
     var sayCheck: Double = 0
     var pendingStunt: Double = -1
     var greetAt: Double = 2
@@ -313,7 +368,7 @@ final class Buddy {
         let dockWidth = min(sf.width - 60, CGFloat(items) * CGFloat(tile) * 1.15 + 50)
         let dockLeft = sf.midX - dockWidth / 2
         let winY = dockTop - view.ground + GROUND_NUDGE
-        let target = NSRect(x: sf.minX, y: winY, width: sf.width, height: viewH + 10)
+        let target = NSRect(x: sf.minX, y: winY, width: sf.width, height: viewH + 50)
         if window.frame != target {
             window.setFrame(target, display: true)
         }
@@ -483,12 +538,13 @@ final class Buddy {
         view.pose.sleeping = ctx == .sleeping
         view.pose.eyeScale += (1 - view.pose.eyeScale) * CGFloat(dt) * 3
 
-        // idle chatter
+        // idle chatter: tips, jokes, and quips on a no-repeat rotation
         if (ctx == .normal || ctx == .drowsy), t > nextQuip {
-            let quip = pick(idleQuips)
-            say(quip)
-            if quip == "watch this—" { pendingStunt = t + 1.0 }
-            nextQuip = t + .random(in: 240...600)
+            let r = Double.random(in: 0..<1)
+            let line = r < 0.40 ? tipBag.draw() : (r < 0.75 ? jokeBag.draw() : quipBag.draw())
+            say(line)
+            if line == "watch this—" { pendingStunt = t + 1.0 }
+            nextQuip = t + .random(in: 100...240)
         }
         if pendingStunt > 0 && t > pendingStunt {
             mode = .flip
