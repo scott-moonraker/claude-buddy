@@ -5,7 +5,7 @@ Swift app: click-through, always running, never in the way.
 
 Built 9 Aug 2026 in one afternoon with Claude Code.
 
-![reel](media/claude-buddy-reel.mp4)
+[▶ watch the reel](media/claude-buddy-reel.mp4)
 
 ## What he does
 
@@ -18,15 +18,36 @@ Built 9 Aug 2026 in one afternoon with Claude Code.
 - **Has a life.** Sits on the Dock edge with legs dangling and kicking, stands,
   waddles, sprints, hops, backflips. Blinks, watches your cursor, scurries away
   if you hover right on him.
-- **Reacts to Claude Code sessions** (via hooks, see below):
+- **Reacts to Claude Code sessions** (via hooks, wired up by the installer):
   - session working → paces back and forth ("on it")
   - Claude waiting on you → stands, looks up, taps his foot ("need you!")
   - turn finishes → celebration backflip ("that one's done!")
 - **Talks** in pixel speech bubbles: time-of-day greetings, session commentary,
-  idle quips every few minutes.
+  idle quips every few minutes. If the `claude` CLI is installed he periodically
+  writes himself fresh material (one cheap Haiku call every ~10 minutes).
 - **Sleeps** after ~90s of user idle (drowsy) → ~3min (asleep, floating z's),
   startles awake when you're back. Pauses and hides entirely on screen lock /
   display sleep.
+
+## Install
+
+Requirements:
+
+- macOS (he lives on the Dock — bottom-docked, not auto-hiding, works best)
+- Xcode Command Line Tools for the compiler: `xcode-select --install`
+- [Claude Code](https://claude.com/claude-code) — optional, but the session
+  reactions and self-written quips need it
+
+```sh
+git clone https://github.com/scott-moonraker/claude-buddy.git
+cd claude-buddy
+./install.sh
+```
+
+The installer compiles the one Swift file to `~/.claudebuddy/`, registers a
+launchd agent (starts at login, respawns if killed), and adds four hook
+entries to `~/.claude/settings.json` (a timestamped backup is saved first).
+He appears on the Dock a couple of seconds later.
 
 ## Say anything through him
 
@@ -40,14 +61,14 @@ and the file is consumed.
 ## Architecture
 
 ```
-~/.claudebuddy/                     <- the LIVE install (source of truth)
+~/.claudebuddy/                     <- the LIVE install
   ClaudeBuddy.swift                 <- the whole app, one file
   claudebuddy                       <- compiled binary (swiftc -O)
   hook.py                           <- Claude Code hook -> session state file
   sessions/<session_id>             <- "working" | "stopped" | "waiting"
   say                               <- drop text here to make him speak
 
-~/Library/LaunchAgents/com.scottpope.claudebuddy.plist
+~/Library/LaunchAgents/com.claudebuddy.plist
   RunAtLoad + KeepAlive: starts at login, respawns if killed
 
 ~/.claude/settings.json  (hooks section)
@@ -57,14 +78,8 @@ and the file is consumed.
   SessionEnd       -> hook.py end
 ```
 
-This folder is the project archive; the app runs from `~/.claudebuddy`. After
-editing the Swift here, deploy with:
-
-```sh
-cp ~/Desktop/claude-buddy/ClaudeBuddy.swift ~/.claudebuddy/
-swiftc -O -o ~/.claudebuddy/claudebuddy ~/.claudebuddy/ClaudeBuddy.swift
-launchctl kickstart -k gui/$(id -u)/com.scottpope.claudebuddy
-```
+The repo is the source; the app runs from `~/.claudebuddy`. After editing the
+Swift, redeploy by running `./install.sh` again.
 
 ## Tuning
 
@@ -78,11 +93,10 @@ Constants at the top of `ClaudeBuddy.swift`:
 ## Uninstall
 
 ```sh
-launchctl bootout gui/$(id -u)/com.scottpope.claudebuddy
-rm ~/Library/LaunchAgents/com.scottpope.claudebuddy.plist
-rm -rf ~/.claudebuddy
-# then remove the four hook.py entries from ~/.claude/settings.json
+./uninstall.sh
 ```
+
+Removes the app, the launchd agent, and the hook entries.
 
 ## Known limits
 
@@ -92,11 +106,9 @@ rm -rf ~/.claudebuddy
 - If the Dock is set to auto-hide or docked left/right, he stays at his last
   known spot.
 - He appears in screen recordings and screen shares — kill him first for client
-  Looms: `launchctl bootout gui/$(id -u)/com.scottpope.claudebuddy`
-  (bring him back with `launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.scottpope.claudebuddy.plist`).
+  calls: `launchctl bootout gui/$(id -u)/com.claudebuddy`
+  (bring him back with `launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.claudebuddy.plist`).
 
-## media/
+## License
 
-`claude-buddy-reel.mp4` — the 33s vertical Instagram reel.
-`takes/` — the five raw screen-capture takes + the ffmpeg assembly script,
-in case a re-edit is ever wanted.
+MIT

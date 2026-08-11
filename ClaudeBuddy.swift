@@ -328,13 +328,21 @@ final class Buddy {
         bubble.isHidden = false
     }
 
+    // first name of the logged-in user, lowercased ("scott")
+    static let userName: String = {
+        let full = NSFullUserName()
+        let first = full.split(separator: " ").first.map(String.init) ?? NSUserName()
+        return first.lowercased()
+    }()
+
     func greeting() -> String {
+        let name = Self.userName
         let h = Calendar.current.component(.hour, from: Date())
         switch h {
-        case 5..<12: return "morning, scott"
-        case 12..<17: return "afternoon, scott"
-        case 17..<22: return "evening, scott"
-        default: return "up late, scott?"
+        case 5..<12: return "morning, \(name)"
+        case 12..<17: return "afternoon, \(name)"
+        case 17..<22: return "evening, \(name)"
+        default: return "up late, \(name)?"
         }
     }
 
@@ -368,10 +376,10 @@ final class Buddy {
         let avoid = recentSaid.suffix(12).map { "- " + $0 }.joined(separator: "\n")
 
         let prompt = """
-        You are "claude buddy", a tiny pixel-art Claude Code mascot living on Scott's macOS Dock. \
+        You are "claude buddy", a tiny pixel-art Claude Code mascot living on \(Self.userName)'s macOS Dock. \
         Generate exactly 14 fresh one-liner speech-bubble lines: about half short dry programmer/AI \
         jokes, half charming idle observations about your little life on the dock (you sit on the \
-        edge kicking your feet, watch the cursor, nap when scott is away, backflip when his claude \
+        edge kicking your feet, watch the cursor, nap when \(Self.userName) is away, backflip when their claude \
         code tasks finish; the trash can is your neighbor; the dock icons are your street). \
         It is \(weekday) \(daypart). Rules: each line UNDER 90 characters, lowercase, no hashtags, \
         no numbering, no quotes around lines, at most one emoji total across all lines. \
@@ -384,7 +392,7 @@ final class Buddy {
         let p = Process()
         p.executableURL = URL(fileURLWithPath: "/bin/zsh")
         p.arguments = ["-lc",
-            "/Users/scottpope/.npm-global/bin/claude -p --model claude-haiku-4-5-20251001 < \(brainPromptPath)"]
+            "command -v claude >/dev/null && claude -p --model claude-haiku-4-5-20251001 < \(brainPromptPath)"]
         var env = ProcessInfo.processInfo.environment
         env["CLAUDE_BUDDY_SELF"] = "1"   // notify.sh + hook.py both exit early on this
         p.environment = env
